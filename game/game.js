@@ -135,7 +135,7 @@ const ICON = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 $('menu').innerHTML = ICON('<path d="M8 5v14M16 5v14"/>');
 function hud() {
   if (S.score > best) best = S.score;
-  $('score').textContent = fmt(S.score); $('best').textContent = fmt(best);
+  $('score').textContent = fmt(S.score); $('best').textContent = fmt(best); if (mode === 'play') window.pilot?.score(S.score);
   $('mute').innerHTML = ICON('<path d="M4 9v6h4l5 4V5L8 9z"/>' + (muted ? '<path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M17 9q2 3 0 6M20 6q4 6 0 12"/>')); $('mute').ariaLabel = muted ? '소리 켜기' : '소리 끄기';
   $('shop').textContent = SHOPS[S.level]; $('dots').innerHTML = [0, 1, 2].map(i => `<i class="${i < S.done ? 'on' : ''}"></i>`).join('');
   $('who').textContent = S.order.who;
@@ -146,7 +146,7 @@ function hud() {
 function chain() {
   $('chain').replaceChildren(...TIERS.map((t, i) => { const d = document.createElement('div'), s = document.createElement('span'), v = Art.icon(i); if (i > Math.max(4, seen)) v.className = 'no'; s.textContent = i > Math.max(4, seen) ? '???' : t.name; d.title = s.textContent; d.append(v, s); return d; }));
 }
-let toastT;
+let toastT; window.gameToast = (a, b) => toast(a, b);
 function toast(a, b) { const t = $('toast'), s = document.createElement('small'); s.textContent = b; t.replaceChildren(a, s); t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1300); }
 function sheet({ face, title, msg, res, go, alt }) {
   $('face').src = face || 'banjuki.png'; $('ttl').textContent = title; $('msg').textContent = msg; $('res').hidden = !res;
@@ -155,13 +155,13 @@ function sheet({ face, title, msg, res, go, alt }) {
   $('over').hidden = false; $('go').focus({ preventScroll: true });
 }
 function play() { mode = 'play'; $('over').hidden = true; down = queued = false; wait = .25; last = 0; hud(); cv.focus({ preventScroll: true }); }
-function start() { S = fresh(); fx = []; combo = 0; aim = W / 2; setPick(false); play(); save(); }
+function start() { window.pilot?.start(); S = fresh(); fx = []; combo = 0; aim = W / 2; setPick(false); play(); save(); }
 function pause() { if (mode !== 'play') return; setPick(false); mode = 'pause'; save(); sheet({ title: '잠깐 쉬는 중', msg: '하던 판은 그대로 있어요.', go: ['이어하기', play], alt: ['처음부터 다시', start] }); }
 function finish() {
-  mode = 'over'; const record = S.score > 0 && S.score >= best; save(); [7, 5, 4, 2].forEach((n, i) => beep(note(n), i * .14, .3));
+  mode = 'over'; window.pilot?.end(S.score); const record = S.score > 0 && S.score >= best; save(); [7, 5, 4, 2].forEach((n, i) => beep(note(n), i * .14, .3));
   const text = `잘빠진 합치기 ${fmt(S.score)}점!\n${SHOPS[S.level]}까지 열고 ${TIERS[S.top].name}까지 만들었어요.`;
   sheet({ face: 'cloud.png', title: record ? '최고 기록!' : '오늘 영업 끝', msg: `${SHOPS[S.level]}까지 열었어요.`, res: [['점수', fmt(S.score)], ['받은 주문', S.served + '건'], ['최고 메뉴', TIERS[S.top].name]], go: ['한 판 더', start],
-    alt: ['점수 자랑 글 복사', async () => { const url = /github\.io$/.test(location.hostname) ? '\n' + location.href.split('#')[0] : ''; try { await navigator.clipboard.writeText(text + url); $('alt').textContent = '복사했어요'; } catch { $('alt').textContent = text; } }] });
+    alt: ['점수 자랑 글 복사', async () => { const url = /claude/.test(location.hostname) ? '' : '\n' + location.origin + (window.pilot ? '/' : location.pathname); try { await navigator.clipboard.writeText(text + url); $('alt').textContent = '복사했어요'; } catch { $('alt').textContent = text; } }] });
 }
 function resize() {
   const r = $('stage').getBoundingClientRect(), k = Math.min(r.width / W, r.height / H); dpr = Math.min(devicePixelRatio || 1, 3);
