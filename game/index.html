@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>잘빠진 합치기</title>
+<meta name="claude:search" content="잘빠진메밀 캐릭터 반죽이와 하는 합치기 퍼즐 게임. 메밀씨를 떨어뜨려 같은 것끼리 합치면 메밀꽃, 반죽, 만두, 막국수를 거쳐 잘빠진 한상이 된다. 손님 주문을 채우면 다음 지점이 열린다. 노란 바탕에 굵은 검정 선의 그림체. 수박게임, Suika, merge game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffd650">
+<meta property="og:title" content="잘빠진 합치기">
+<meta property="og:description" content="메밀씨부터 잘빠진 한상까지, 반죽이와 합쳐요">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <img src="logo.png" alt="잘빠진메밀">
+    <div class="score"><small>점수</small><b id="score">0</b></div>
+    <div class="score"><small>최고</small><b id="best">0</b></div>
+    <button id="mute" aria-label="소리 끄기"></button>
+    <button id="menu" aria-label="잠시 멈춤"></button>
+  </header>
+
+  <section id="order" aria-live="polite">
+    <div class="shop"><b id="shop"></b><span id="dots"></span></div>
+    <div class="want"><span id="who"></span><span id="items"></span></div>
+  </section>
+
+  <main id="stage">
+    <canvas id="cv" tabindex="0" role="img" aria-label="게임판. 좌우 화살표로 움직이고 스페이스로 떨어뜨립니다."></canvas>
+    <div id="next"><small>다음</small><canvas id="nx" width="96" height="96"></canvas></div>
+    <div id="toast" role="status"></div>
+  </main>
+
+  <footer>
+    <button id="shake"><i></i><span>흔들기</span><b></b></button>
+    <button id="pick"><i></i><span>젓가락</span><b></b></button>
+  </footer>
+  <aside id="chain" aria-label="합치기 순서"></aside>
+</div>
+
+<div id="over" class="sheet">
+  <div class="card">
+    <img id="face" src="banjuki.png" alt="국수를 먹는 반죽이">
+    <h1 id="ttl">잘빠진 합치기</h1>
+    <p id="msg">같은 것끼리 부딪히면 합쳐져요. 메밀씨로 시작해 잘빠진 한상을 차려보세요.</p>
+    <dl id="res" hidden></dl>
+    <button id="go" class="big">시작하기</button>
+    <button id="alt" hidden></button>
+  </div>
+</div>
+<script src="art.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

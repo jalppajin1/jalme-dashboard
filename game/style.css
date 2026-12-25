@@ -1,0 +1,53 @@
+:root{--ink:#1b1b1b;--hat:#ffd650;--cream:#fffcf5;--pop:#e05c14;--bowl:#cfbb8e;color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--hat);color:var(--ink);font:17px/1.35 Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+#app{height:100%;max-width:520px;margin:auto;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:8px;padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+button{font:inherit;color:inherit;cursor:pointer;border:3px solid var(--ink);background:var(--cream);border-radius:16px;min-height:44px}
+button:active{transform:translateY(2px)}
+button:focus-visible{outline:3px solid var(--pop);outline-offset:2px}
+#cv:focus{outline:0}
+header{display:flex;align-items:center;gap:8px}
+header img{height:34px;margin-right:auto;flex:0 1 auto;object-fit:contain;object-position:left}
+.score{text-align:right;line-height:1.05;flex:none}.score small{display:block;font-size:13px}.score b{font-size:21px;font-weight:400}
+header button{width:44px;flex:none;padding:0;display:grid;place-items:center}
+header svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#order{display:flex;align-items:center;gap:12px;background:var(--cream);border:4px solid var(--ink);border-radius:20px;padding:7px 14px;min-height:62px}
+.shop{flex:none}.shop b{display:block;font-weight:400;font-size:18px}
+#dots{display:flex;gap:4px;margin-top:3px}#dots i{width:12px;height:12px;border-radius:50%;border:2.5px solid var(--ink)}#dots i.on{background:var(--pop)}
+.want{flex:1;display:flex;align-items:center;justify-content:flex-end;gap:8px}
+#who{font-size:14px;text-align:right;line-height:1.2;word-break:keep-all}
+#items{display:flex;gap:6px;flex:none}
+#items span{display:flex;align-items:center;gap:3px;font-size:18px}#items canvas{width:42px;height:42px}
+#items .ok{color:var(--pop)}
+#stage{position:relative;display:grid;place-items:center}
+#cv{position:absolute;touch-action:none;cursor:pointer}
+#next{position:absolute;right:2px;top:0;text-align:center;line-height:1;pointer-events:none}
+#next small{font-size:13px;display:block}#nx{width:44px;height:44px}
+#toast{position:absolute;top:34%;left:50%;transform:translate(-50%,0) scale(.6);opacity:0;pointer-events:none;background:var(--cream);border:5px solid var(--ink);border-radius:24px;padding:12px 22px;font-size:26px;text-align:center;white-space:nowrap;transition:.18s;box-shadow:0 6px 0 var(--ink)}
+#toast.on{opacity:1;transform:translate(-50%,0) scale(1)}
+#toast small{display:block;font-size:16px;color:#b8440a}
+footer{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+footer button{display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 10px}
+footer b{font-weight:400;background:var(--pop);color:#fff;border-radius:99px;min-width:26px;line-height:26px;font-size:16px}
+footer button:disabled{opacity:.45;cursor:default}footer button.on{background:var(--ink);color:var(--cream)}
+#chain{display:flex;justify-content:space-between;align-items:center}
+#chain div{flex:1;text-align:center;line-height:0}#chain canvas{width:100%;max-width:36px;height:auto;aspect-ratio:1}
+#chain span{display:none}#chain .no{filter:brightness(0);opacity:.28}
+.sheet{position:fixed;inset:0;background:rgba(255,214,80,.88);display:grid;place-items:center;padding:16px;overflow:auto}
+.sheet[hidden]{display:none}
+.card{width:min(400px,100%);background:var(--cream);border:6px solid var(--ink);border-radius:32px;padding:22px 24px 24px;text-align:center;box-shadow:0 8px 0 var(--ink)}
+.card img{height:min(260px,34vh);max-width:100%;object-fit:contain}
+h1{font-weight:400;font-size:42px;line-height:1.05;margin:10px 0 8px}
+.card p{margin:0 auto 16px;max-width:19em;word-break:keep-all}
+dl{display:grid;grid-template-columns:repeat(3,1fr);margin:0 0 16px;gap:6px}dl div{display:flex;flex-direction:column-reverse}dt{font-size:14px}dd{margin:0;font-size:23px;word-break:keep-all}
+.card button{width:100%;padding:8px 14px}.big{background:var(--pop)!important;color:#fff!important;font-size:24px!important;min-height:58px!important}
+#alt{margin-top:10px}
+@media(min-width:780px) and (min-height:520px){
+ #app{max-width:760px;grid-template-columns:minmax(0,1fr) 190px;column-gap:28px}
+ header,#order,#stage,footer{grid-column:1}
+ #chain{grid-column:2;grid-row:1/6;flex-direction:column;justify-content:center;align-items:stretch;gap:min(6px,.6vh)}
+ #chain div{flex:none;display:flex;align-items:center;gap:10px;line-height:1.1}#chain canvas{width:min(48px,6.6vh)}#chain span{display:block;font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
