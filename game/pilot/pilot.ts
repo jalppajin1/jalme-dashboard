@@ -8,7 +8,7 @@ export type Pages = { game: string; staff: string; report: string };
 const KEYS = { staff: "__STAFF_HASH__", owner: "__OWNER_HASH__" };
 const DAYS = 14; // 테스트 기간이자 쿠폰 사용 기간
 const DAY = 864e5;
-const DEFAULTS = { menu: "메밀왕만두", goal: "10000", cap: "200", start: "0", stop: "0", teams: "0" };
+const DEFAULTS = { menu: "메밀왕만두", goal: "20000", cap: "200", start: "0", stop: "0", teams: "0" };
 type Settings = typeof DEFAULTS;
 
 const kst = (ts: number) => new Date(ts + 9 * 36e5).toISOString().slice(0, 10);

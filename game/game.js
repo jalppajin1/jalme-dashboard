@@ -4,6 +4,7 @@ const W = 360, H = 580, TOP = 128, G = 1500, SUB = 8, KEY = 'jalppajin-merge-v1'
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const SHOPS = ['서촌본점', '서순라길점', '을지로점', '성신여대점', '신용산점', '합정점', '송리단길점', '전국 1등점'];
 const limit = () => Math.max(2.2, 5 - S.level * .4); // 국수를 놓아야 하는 시간(초). 지점이 늘수록 짧아진다
+const ROUND = 300; // 한 판 길이(초). 음식을 기다리는 동안 끝나게 5분
 const PER_SHOP = 3; // 지점마다 받는 주문 수
 const GUESTS = ['점심시간 직장인', '골목 산책하던 손님', '막국수 3대 단골', '여행 온 가족', '퇴근길 친구들', '비 오는 날 손님', '첫 데이트 커플', '해장하러 온 손님'];
 const cv = $('cv'), g = cv.getContext('2d'), hero = new Image(); hero.src = 'banjuki.png';
@@ -15,7 +16,7 @@ let S, best = 0, muted = false, mode = 'title', scale = 1, dpr = 1, aim = W / 2,
 // ---------- 상태 ----------
 // 지점이 늘수록 작은 재료가 줄고 큰 재료가 자주 나온다
 const roll = (level = 0) => { const k = Math.min(level, 6) / 6, w = [30 - 12 * k, 27 - 6 * k, 22, 14 + 9 * k, 7 + 9 * k]; let x = Math.random() * 100; return Math.max(0, w.findIndex(v => (x -= v) < 0)); };
-const fresh = () => { const s = { balls: [], score: 0, cur: 0, next: 1, level: 0, done: 0, served: 0, top: 0, shake: 1, pick: 1 }; s.order = makeOrder(s); return s; };
+const fresh = () => { const s = { balls: [], time: ROUND, score: 0, cur: 0, next: 1, level: 0, done: 0, served: 0, top: 0, shake: 1, pick: 1 }; s.order = makeOrder(s); return s; };
 function makeOrder(s) {
   const hi = Math.min(4 + s.level, 8), lo = Math.max(2, hi - 3), a = lo + Math.floor(Math.random() * (hi - lo + 1));
   const items = [{ t: a, n: a < 4 ? 2 : 1, got: 0 }];
@@ -101,6 +102,14 @@ function drop() {
   aim = clampAim(aim); const b = ball(S.cur, aim, 98); b.age = 1; b.vy = 120; S.balls.push(b);
   S.cur = S.next; S.next = roll(S.level); wait = .5; left = limit(); warned = 9; beep(180, 0, .08, .12, 'sine'); hud(); save();
 }
+const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function roundClock(dt) { // 5분이 다 되면 끝. 1분, 10초 남았을 때 알려준다
+  const a = Math.ceil(S.time), b = Math.ceil(S.time -= dt); if (a === b) return false;
+  $('time').textContent = mmss(S.time); $('clock').classList.toggle('hot', b <= 30);
+  if (b === 60 || b === 10) toast(b === 60 ? '1분 남았어요' : '10초 남았어요', '마지막 주문 서둘러요');
+  if (b > 0 && b <= 10) beep(880, 0, .06, .1);
+  if (b > 0) return false; finish(true); return true;
+}
 function countdown(dt) { // 시간이 다 되면 아무 데나 떨어진다
   left -= dt; const n = Math.ceil(left);
   if (left <= 2 && n < warned && n > 0) { warned = n; beep(700, 0, .07, .12, 'square'); }
@@ -143,7 +152,7 @@ const ICON = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 $('menu').innerHTML = ICON('<path d="M8 5v14M16 5v14"/>');
 function hud() {
   if (S.score > best) best = S.score;
-  $('score').textContent = fmt(S.score); $('best').textContent = fmt(best); if (mode === 'play') window.pilot?.score(S.score);
+  $('score').textContent = fmt(S.score); $('time').textContent = mmss(S.time); $('clock').classList.toggle('hot', S.time <= 30); if (mode === 'play') window.pilot?.score(S.score);
   $('mute').innerHTML = ICON('<path d="M4 9v6h4l5 4V5L8 9z"/>' + (muted ? '<path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M17 9q2 3 0 6M20 6q4 6 0 12"/>')); $('mute').ariaLabel = muted ? '소리 켜기' : '소리 끄기';
   $('shop').textContent = SHOPS[S.level]; $('dots').innerHTML = [0, 1, 2].map(i => `<i class="${i < S.done ? 'on' : ''}"></i>`).join('');
   $('who').textContent = S.order.who;
@@ -165,10 +174,10 @@ function sheet({ face, title, msg, res, go, alt }) {
 function play() { mode = 'play'; $('over').hidden = true; down = queued = false; wait = .25; last = 0; hud(); cv.focus({ preventScroll: true }); }
 function start() { window.pilot?.start(); S = fresh(); left = limit(); warned = 9; fx = []; combo = 0; aim = W / 2; setPick(false); play(); save(); }
 function pause() { if (mode !== 'play') return; setPick(false); mode = 'pause'; save(); sheet({ title: '잠깐 쉬는 중', msg: '하던 판은 그대로 있어요.', go: ['이어하기', play], alt: ['처음부터 다시', start] }); }
-function finish() {
+function finish(timeUp) {
   mode = 'over'; window.pilot?.end(S.score); const record = S.score > 0 && S.score >= best; save(); [7, 5, 4, 2].forEach((n, i) => beep(note(n), i * .14, .3));
   const text = `잘빠진 합치기 ${fmt(S.score)}점!\n${SHOPS[S.level]}까지 열고 ${TIERS[S.top].name}까지 만들었어요.`;
-  sheet({ face: 'cloud.png', title: record ? '최고 기록!' : '오늘 영업 끝', msg: `${SHOPS[S.level]}까지 열었어요.`, res: [['점수', fmt(S.score)], ['받은 주문', S.served + '건'], ['최고 메뉴', TIERS[S.top].name]], go: ['한 판 더', start],
+  sheet({ face: 'cloud.png', title: record ? '최고 기록!' : timeUp ? '5분 영업 끝' : '통이 넘쳤어요', msg: `${SHOPS[S.level]}까지 열었어요. 내 최고 점수는 ${fmt(best)}점!`, res: [['점수', fmt(S.score)], ['받은 주문', S.served + '건'], ['최고 메뉴', TIERS[S.top].name]], go: ['한 판 더', start],
     alt: ['점수 자랑 글 복사', async () => { const url = /claude/.test(location.hostname) ? '' : '\n' + location.origin + (window.pilot ? '/' : location.pathname); try { await navigator.clipboard.writeText(text + url); $('alt').textContent = '복사했어요'; } catch { $('alt').textContent = text; } }] });
 }
 function resize() {
@@ -206,7 +215,7 @@ function render(now) {
   g.globalAlpha = 1;
 }
 function tick(dt) {
-  wait -= dt; if (queued && wait <= 0) drop(); if (wait <= 0 && !picking) countdown(dt); comboT -= dt; jolt -= dt; if (keys.ArrowLeft) aim = clampAim(aim - 260 * dt); if (keys.ArrowRight) aim = clampAim(aim + 260 * dt);
+  wait -= dt; if (queued && wait <= 0) drop(); if (wait <= 0 && !picking) countdown(dt); if (roundClock(dt)) return; comboT -= dt; jolt -= dt; if (keys.ArrowLeft) aim = clampAim(aim - 260 * dt); if (keys.ArrowRight) aim = clampAim(aim + 260 * dt);
   physics(dt); for (const f of fx) f.t += dt; fx = fx.filter(f => f.t < .8);
   for (const b of S.balls) { b.over = b.age > 1 && b.y - b.r < TOP ? b.over + dt : 0; if (b.over > 2) { finish(); return; } }
 }
@@ -223,6 +232,6 @@ function boot(d) {
   chain(); new ResizeObserver(resize).observe($('stage')); resize(); requestAnimationFrame(frame);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); save(); } }); addEventListener('pagehide', save);
-window.game = { get state() { return S; }, get mode() { return mode; }, tick, drop, aim: x => aim = x, get left() { return left; }, ready: () => wait = 0 }; // 자동 점검용
+window.game = { get state() { return S; }, get mode() { return mode; }, tick, drop, aim: x => aim = x, get left() { return left; }, get lim() { return limit(); }, ready: () => wait = 0 }; // 자동 점검용
 const hot = window.claude?.hot; hot?.snapshot?.(snapshot); hot?.ready ? hot.ready(boot) : boot(hot?.data);
 }

@@ -13,6 +13,7 @@ header img{height:34px;margin-right:auto;flex:0 1 auto;object-fit:contain;object
 .score{text-align:right;line-height:1.05;flex:none}.score small{display:block;font-size:13px}.score b{font-size:21px;font-weight:400}
 header button{width:44px;flex:none;padding:0;display:grid;place-items:center}
 header svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#clock{min-width:58px}#clock.hot b{color:#b32d00}
 #order{display:flex;align-items:center;gap:12px;background:var(--cream);border:4px solid var(--ink);border-radius:20px;padding:7px 14px;min-height:62px}
 .shop{flex:none}.shop b{display:block;font-weight:400;font-size:18px}
 #dots{display:flex;gap:4px;margin-top:3px}#dots i{width:12px;height:12px;border-radius:50%;border:2.5px solid var(--ink)}#dots i.on{background:var(--pop)}
