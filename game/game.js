@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const W = 360, H = 580, TOP = 128, G = 1500, SUB = 8, KEY = 'jalppajin-merge-v1';
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const SHOPS = ['서촌본점', '서순라길점', '을지로점', '성신여대점', '신용산점', '합정점', '송리단길점', '전국 1등점'];
-const limit = () => Math.max(2.2, 5 - S.level * .4); // 국수를 놓아야 하는 시간(초). 지점이 늘수록 짧아진다
+const limit = () => 4 - 2.2 * Math.min(1, (ROUND - S.time) / 240); // 놓아야 하는 시간(초). 4초에서 시작해 4분 뒤 1.8초까지 줄어든다
 const ROUND = 300; // 한 판 길이(초). 음식을 기다리는 동안 끝나게 5분
 const PER_SHOP = 3; // 지점마다 받는 주문 수
 const GUESTS = ['점심시간 직장인', '골목 산책하던 손님', '막국수 3대 단골', '여행 온 가족', '퇴근길 친구들', '비 오는 날 손님', '첫 데이트 커플', '해장하러 온 손님'];
@@ -15,7 +15,7 @@ let S, best = 0, muted = false, mode = 'title', scale = 1, dpr = 1, aim = W / 2,
 
 // ---------- 상태 ----------
 // 지점이 늘수록 작은 재료가 줄고 큰 재료가 자주 나온다
-const roll = (level = 0) => { const k = Math.min(level, 6) / 6, w = [30 - 12 * k, 27 - 6 * k, 22, 14 + 9 * k, 7 + 9 * k]; let x = Math.random() * 100; return Math.max(0, w.findIndex(v => (x -= v) < 0)); };
+const roll = (level = 0) => { const k = Math.min(level, 6) / 6, w = [24 - 10 * k, 24 - 8 * k, 22, 18 + 8 * k, 12 + 10 * k]; let x = Math.random() * 100; return Math.max(0, w.findIndex(v => (x -= v) < 0)); };
 const fresh = () => { const s = { balls: [], time: ROUND, score: 0, cur: 0, next: 1, level: 0, done: 0, served: 0, top: 0, shake: 1, pick: 1 }; s.order = makeOrder(s); return s; };
 function makeOrder(s) {
   const hi = Math.min(4 + s.level, 8), lo = Math.max(2, hi - 3), a = lo + Math.floor(Math.random() * (hi - lo + 1));
@@ -100,15 +100,19 @@ function drop() {
   if (mode !== 'play') return;
   if (wait > 0) { queued = true; return; } queued = false; // 빠른 연타도 놓치지 않게 하나는 기억
   aim = clampAim(aim); const b = ball(S.cur, aim, 98); b.age = 1; b.vy = 120; S.balls.push(b);
-  S.cur = S.next; S.next = roll(S.level); wait = .5; left = limit(); warned = 9; beep(180, 0, .08, .12, 'sine'); hud(); save();
+  combo = 0; S.cur = S.next; S.next = roll(S.level); wait = .5; left = limit(); warned = 9; beep(180, 0, .08, .12, 'sine'); hud(); save();
 }
 const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 function roundClock(dt) { // 5분이 다 되면 끝. 1분, 10초 남았을 때 알려준다
   const a = Math.ceil(S.time), b = Math.ceil(S.time -= dt); if (a === b) return false;
   $('time').textContent = mmss(S.time); $('clock').classList.toggle('hot', b <= 30);
-  if (b === 60 || b === 10) toast(b === 60 ? '1분 남았어요' : '10초 남았어요', '마지막 주문 서둘러요');
+  if (b % 60 === 0 && b > 0) rush(b / 60); else if (b === 10) toast('10초 남았어요', '마지막 주문 서둘러요');
   if (b > 0 && b <= 10) beep(880, 0, .06, .1);
   if (b > 0) return false; finish(true); return true;
+}
+function rush(min) { // 1분마다 단체 손님이 와서 아무 재료나 우르르 떨어진다
+  const n = 6 - min; for (let i = 0; i < n; i++) { const t = 1 + Math.floor(Math.random() * 4), r = TIERS[t].r, b = ball(t, r + (W - 2 * r) * Math.random(), 60 - i * 70); b.age = .5; S.balls.push(b); }
+  toast('단체 손님!', `재료 ${n}개가 쏟아져요 · ${min}분 남음`); beep(200, 0, .3, .2, 'square'); beep(260, .15, .3, .2, 'square');
 }
 function countdown(dt) { // 시간이 다 되면 아무 데나 떨어진다
   left -= dt; const n = Math.ceil(left);
