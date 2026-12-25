@@ -3,16 +3,18 @@ const $ = id => document.getElementById(id);
 const W = 360, H = 580, TOP = 128, G = 1500, SUB = 8, KEY = 'jalppajin-merge-v1';
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const SHOPS = ['서촌본점', '서순라길점', '을지로점', '성신여대점', '신용산점', '합정점', '송리단길점', '전국 1등점'];
+const limit = () => Math.max(2.2, 5 - S.level * .4); // 국수를 놓아야 하는 시간(초). 지점이 늘수록 짧아진다
 const PER_SHOP = 3; // 지점마다 받는 주문 수
 const GUESTS = ['점심시간 직장인', '골목 산책하던 손님', '막국수 3대 단골', '여행 온 가족', '퇴근길 친구들', '비 오는 날 손님', '첫 데이트 커플', '해장하러 온 손님'];
 const cv = $('cv'), g = cv.getContext('2d'), hero = new Image(); hero.src = 'banjuki.png';
 const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} } };
 const fmt = n => n.toLocaleString('ko-KR');
 
-let S, best = 0, muted = false, mode = 'title', scale = 1, dpr = 1, aim = W / 2, wait = 0, picking = false, fx = [], jolt = 0, combo = 0, comboT = 0, seen = 0;
+let S, best = 0, muted = false, mode = 'title', scale = 1, dpr = 1, aim = W / 2, wait = 0, picking = false, left = 5, warned = 9, fx = [], jolt = 0, combo = 0, comboT = 0, seen = 0;
 
 // ---------- 상태 ----------
-const roll = () => { const x = Math.random(); return x < .32 ? 0 : x < .6 ? 1 : x < .82 ? 2 : x < .95 ? 3 : 4; };
+// 지점이 늘수록 작은 재료가 줄고 큰 재료가 자주 나온다
+const roll = (level = 0) => { const k = Math.min(level, 6) / 6, w = [30 - 12 * k, 27 - 6 * k, 22, 14 + 9 * k, 7 + 9 * k]; let x = Math.random() * 100; return Math.max(0, w.findIndex(v => (x -= v) < 0)); };
 const fresh = () => { const s = { balls: [], score: 0, cur: 0, next: 1, level: 0, done: 0, served: 0, top: 0, shake: 1, pick: 1 }; s.order = makeOrder(s); return s; };
 function makeOrder(s) {
   const hi = Math.min(4 + s.level, 8), lo = Math.max(2, hi - 3), a = lo + Math.floor(Math.random() * (hi - lo + 1));
@@ -73,9 +75,9 @@ function merge(a, b) {
 }
 function serve() {
   const bonus = S.order.items.reduce((s, i) => s + (i.t + 1) * 40 * i.n, 0); S.score += bonus; S.served++; S.done++;
-  const gift = S.served % 2 ? 'shake' : 'pick'; S[gift] = Math.min(3, S[gift] + 1);
+  const gift = S.served % 2 ? '' : S.served % 4 ? 'shake' : 'pick'; if (gift) S[gift] = Math.min(3, S[gift] + 1); // 아이템은 두 주문에 하나
   if (S.done >= PER_SHOP && S.level < SHOPS.length - 1) { S.level++; S.done = 0; toast(SHOPS[S.level] + ' 오픈!', '주문 보너스 +' + fmt(bonus)); }
-  else { S.done %= PER_SHOP; toast('주문 완료!', '+' + fmt(bonus) + ' · ' + (gift === 'shake' ? '흔들기' : '젓가락') + ' 충전'); }
+  else { S.done %= PER_SHOP; toast('주문 완료!', '+' + fmt(bonus) + (gift ? ' · ' + (gift === 'shake' ? '흔들기' : '젓가락') + ' 충전' : '')); }
   S.order = makeOrder(S); jingle();
 }
 
@@ -97,7 +99,13 @@ function drop() {
   if (mode !== 'play') return;
   if (wait > 0) { queued = true; return; } queued = false; // 빠른 연타도 놓치지 않게 하나는 기억
   aim = clampAim(aim); const b = ball(S.cur, aim, 98); b.age = 1; b.vy = 120; S.balls.push(b);
-  S.cur = S.next; S.next = roll(); wait = .5; beep(180, 0, .08, .12, 'sine'); hud(); save();
+  S.cur = S.next; S.next = roll(S.level); wait = .5; left = limit(); warned = 9; beep(180, 0, .08, .12, 'sine'); hud(); save();
+}
+function countdown(dt) { // 시간이 다 되면 아무 데나 떨어진다
+  left -= dt; const n = Math.ceil(left);
+  if (left <= 2 && n < warned && n > 0) { warned = n; beep(700, 0, .07, .12, 'square'); }
+  if (left > 0) return;
+  aim = Math.random() * W; fx.push({ x: clampAim(aim), y: TOP + 30, text: '시간 초과!', t: 0, pop: 1 }); beep(150, 0, .2, .18, 'square'); down = false; drop();
 }
 const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
 let down = false, queued = false;
@@ -155,7 +163,7 @@ function sheet({ face, title, msg, res, go, alt }) {
   $('over').hidden = false; $('go').focus({ preventScroll: true });
 }
 function play() { mode = 'play'; $('over').hidden = true; down = queued = false; wait = .25; last = 0; hud(); cv.focus({ preventScroll: true }); }
-function start() { window.pilot?.start(); S = fresh(); fx = []; combo = 0; aim = W / 2; setPick(false); play(); save(); }
+function start() { window.pilot?.start(); S = fresh(); left = limit(); warned = 9; fx = []; combo = 0; aim = W / 2; setPick(false); play(); save(); }
 function pause() { if (mode !== 'play') return; setPick(false); mode = 'pause'; save(); sheet({ title: '잠깐 쉬는 중', msg: '하던 판은 그대로 있어요.', go: ['이어하기', play], alt: ['처음부터 다시', start] }); }
 function finish() {
   mode = 'over'; window.pilot?.end(S.score); const record = S.score > 0 && S.score >= best; save(); [7, 5, 4, 2].forEach((n, i) => beep(note(n), i * .14, .3));
@@ -179,8 +187,13 @@ function render(now) {
   g.save(); g.setLineDash([9, 9]); g.lineWidth = 3; g.strokeStyle = danger ? '#e05c14' : '#cfbb8e'; g.beginPath(); g.moveTo(6, TOP + 2); g.lineTo(W - 6, TOP + 2); g.stroke(); g.restore();
   if (mode === 'play') {
     const x = clampAim(aim);
-    if (hero.complete && hero.naturalWidth) { const h = 92, w = h * hero.width / hero.height, hx = Math.max(-4, Math.min(W - w - 52, x - w * .5)); g.drawImage(hero, hx, Math.sin(now / 420) * (calm ? 0 : 1.5), w, h); }
+    if (hero.complete && hero.naturalWidth) { const h = 92, w = h * hero.width / hero.height, shiver = left < 2 && !calm ? Math.sin(now / 22) * 2.5 : 0, hx = Math.max(-4, Math.min(W - w - 52, x - w * .5)); g.drawImage(hero, hx + shiver, Math.sin(now / 420) * (calm ? 0 : 1.5), w, h); }
     if (wait <= 0) { g.save(); g.setLineDash([3, 10]); g.lineCap = 'round'; g.lineWidth = 3; g.strokeStyle = '#d9c391'; g.beginPath(); g.moveTo(x, 98); g.lineTo(x, H - 8); g.stroke(); g.restore(); put(S.cur, x, 98, TIERS[S.cur].r); }
+    const p = Math.max(0, Math.min(1, left / limit())), hot = left < 2; // 남은 시간 막대
+    g.fillStyle = '#fffcf5'; g.lineWidth = 3; g.strokeStyle = INK; g.beginPath(); g.roundRect(12, TOP + 10, W - 24, 13, 7); g.fill();
+    if (p > .02) { g.fillStyle = hot ? '#e05c14' : '#ffd650'; g.beginPath(); g.roundRect(12, TOP + 10, (W - 24) * p, 13, 7); g.fill(); }
+    g.beginPath(); g.roundRect(12, TOP + 10, W - 24, 13, 7); g.stroke();
+    if (hot && left > 0) { g.font = '44px Jua, sans-serif'; g.textAlign = 'center'; g.lineWidth = 7; g.strokeText(Math.ceil(left), W / 2, TOP + 72); g.fillStyle = '#ffd650'; g.fillText(Math.ceil(left), W / 2, TOP + 72); }
   }
   for (const b of S.balls) { put(b.t, b.x, b.y, b.r, b.a); if (picking) { g.lineWidth = 3; g.strokeStyle = '#e05c14'; g.setLineDash([6, 6]); g.beginPath(); g.arc(b.x, b.y, b.r + 2, 0, 7); g.stroke(); g.setLineDash([]); } }
   g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.moveTo(2.5, TOP - 8); g.lineTo(2.5, H - 28); g.arcTo(2.5, H - 2.5, 28, H - 2.5, 26); g.lineTo(W - 28, H - 2.5); g.arcTo(W - 2.5, H - 2.5, W - 2.5, H - 28, 26); g.lineTo(W - 2.5, TOP - 8); g.stroke();
@@ -193,7 +206,7 @@ function render(now) {
   g.globalAlpha = 1;
 }
 function tick(dt) {
-  wait -= dt; if (queued && wait <= 0) drop(); comboT -= dt; jolt -= dt; if (keys.ArrowLeft) aim = clampAim(aim - 260 * dt); if (keys.ArrowRight) aim = clampAim(aim + 260 * dt);
+  wait -= dt; if (queued && wait <= 0) drop(); if (wait <= 0 && !picking) countdown(dt); comboT -= dt; jolt -= dt; if (keys.ArrowLeft) aim = clampAim(aim - 260 * dt); if (keys.ArrowRight) aim = clampAim(aim + 260 * dt);
   physics(dt); for (const f of fx) f.t += dt; fx = fx.filter(f => f.t < .8);
   for (const b of S.balls) { b.over = b.age > 1 && b.y - b.r < TOP ? b.over + dt : 0; if (b.over > 2) { finish(); return; } }
 }
@@ -210,6 +223,6 @@ function boot(d) {
   chain(); new ResizeObserver(resize).observe($('stage')); resize(); requestAnimationFrame(frame);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); save(); } }); addEventListener('pagehide', save);
-window.game = { get state() { return S; }, get mode() { return mode; }, tick, drop, aim: x => aim = x, ready: () => wait = 0 }; // 자동 점검용
+window.game = { get state() { return S; }, get mode() { return mode; }, tick, drop, aim: x => aim = x, get left() { return left; }, ready: () => wait = 0 }; // 자동 점검용
 const hot = window.claude?.hot; hot?.snapshot?.(snapshot); hot?.ready ? hot.ready(boot) : boot(hot?.data);
 }
