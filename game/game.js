@@ -105,7 +105,7 @@ function countdown(dt) { // 시간이 다 되면 아무 데나 떨어진다
   left -= dt; const n = Math.ceil(left);
   if (left <= 2 && n < warned && n > 0) { warned = n; beep(700, 0, .07, .12, 'square'); }
   if (left > 0) return;
-  aim = Math.random() * W; fx.push({ x: clampAim(aim), y: TOP + 30, text: '시간 초과!', t: 0, pop: 1 }); beep(150, 0, .2, .18, 'square'); down = false; drop();
+  aim = Math.random() * W; fx.push({ x: W / 2, y: TOP + 90, text: '시간 초과!', t: 0, pop: 1 }); beep(150, 0, .2, .18, 'square'); down = false; drop();
 }
 const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
 let down = false, queued = false;
