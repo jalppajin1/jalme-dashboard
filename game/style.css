@@ -42,7 +42,7 @@ footer button:disabled{opacity:.45;cursor:default}footer button.on{background:va
 .card img{height:min(260px,34vh);max-width:100%;object-fit:contain}
 h1{font-weight:400;font-size:42px;line-height:1.05;margin:10px 0 8px}
 .card p{margin:0 auto 16px;max-width:19em;word-break:keep-all}
-dl{display:grid;grid-template-columns:repeat(3,1fr);margin:0 0 16px;gap:6px}dl div{display:flex;flex-direction:column-reverse}dt{font-size:14px}dd{margin:0;font-size:23px;word-break:keep-all}
+dl{display:grid;grid-template-columns:repeat(3,auto);margin:0 0 16px;gap:6px}dl div{display:flex;flex-direction:column-reverse}dt{font-size:14px}dd{margin:0;font-size:20px;white-space:nowrap}
 .card button{width:100%;padding:8px 14px}.big{background:var(--pop)!important;color:#fff!important;font-size:24px!important;min-height:58px!important}
 #alt{margin-top:10px}
 @media(min-width:780px) and (min-height:520px){
@@ -55,3 +55,16 @@ dl{display:grid;grid-template-columns:repeat(3,1fr);margin:0 0 16px;gap:6px}dl d
 #coupon{border:3px dashed var(--ink);border-radius:18px;padding:10px 12px;margin-bottom:12px;background:var(--hat);line-height:1.3;word-break:keep-all}
 #coupon b{font-weight:400;display:block}#coupon strong{font-weight:400;display:block;font-size:36px;letter-spacing:.14em;user-select:text;-webkit-user-select:text}#coupon small{font-size:14px}#coupon.used{opacity:.5}
 .priv{display:block;margin-top:12px;font-size:13px;color:#5c5040;word-break:keep-all}
+.card img.small{height:min(84px,12vh)}
+body{transition:background .4s}body.fever{background:#ff9d4d}
+@media(prefers-reduced-motion:no-preference){body.fever #clock b{animation:thump .5s infinite}@keyframes thump{50%{transform:scale(1.18)}}}
+#clock b{display:block}
+#rankbox{margin-bottom:12px;word-break:keep-all;line-height:1.3}#rankbox p{margin:0 auto 6px}
+#rankbox .top{font-size:19px}
+.rank{list-style:none;margin:0 0 6px;padding:0;text-align:left}.rank li{display:grid;grid-template-columns:44px 1fr auto;gap:6px;padding:4px 10px;border-radius:12px;font-size:17px}
+.rank li span:nth-child(2){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank li.me{background:var(--ink);color:var(--cream)}.rank .gap{padding:0;text-align:center;display:block;line-height:.8}
+.prize{border:3px solid var(--ink);border-radius:18px;padding:8px 12px;margin-bottom:12px;background:var(--pop);color:#fff;line-height:1.3;word-break:keep-all}.prize b{font-weight:400;display:block}.prize strong{font-weight:400;display:block;font-size:34px;letter-spacing:.14em;user-select:text;-webkit-user-select:text}.prize small{font-size:14px}.prize.used{opacity:.5}
+#ranksheet .tabs{display:flex;gap:8px;margin-bottom:10px}.card .tabs button{width:50%}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--cream)}
+#ranksheet h1{font-size:34px}#ranksheet .who{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 12px;text-align:left}#ranksheet .who button{width:auto;font-size:15px;flex:none}
+#rankbtn{margin-top:10px}

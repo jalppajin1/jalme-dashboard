@@ -13,4 +13,4 @@ assert page.count('pilot.js') == 1 and page.count('class="priv"') == 1
 (src / 'game.html').write_text(page)
 for f in ['staff.html', 'report.html']: shutil.copy(here / f, src)
 (src / 'pilot.ts').write_text((here / 'pilot.ts').read_text().replace('__STAFF_HASH__', sys.argv[2]).replace('__OWNER_HASH__', sys.argv[3]))
-(app / 'migrations').mkdir(exist_ok=True); shutil.copy(here / 'schema.sql', app / 'migrations/0002_pilot.sql')
+(app / 'migrations').mkdir(exist_ok=True); shutil.copy(here / 'schema.sql', app / 'migrations/0002_pilot.sql'); shutil.copy(here / 'schema2.sql', app / 'migrations/0003_rank.sql')

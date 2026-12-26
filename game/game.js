@@ -1,18 +1,18 @@
 {
 const $ = id => document.getElementById(id);
-const W = 360, H = 580, TOP = 128, G = 1500, SUB = 8, KEY = 'jalppajin-merge-v1';
+const W = 360, H = 580, TOP = 128, G = 1500, SUB = 8, KEY = 'jalppajin-merge-v2';
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const SHOPS = ['서촌본점', '서순라길점', '을지로점', '성신여대점', '신용산점', '합정점', '송리단길점', '전국 1등점'];
-const limit = () => 4 - 2.2 * Math.min(1, (ROUND - S.time) / 240); // 놓아야 하는 시간(초). 4초에서 시작해 4분 뒤 1.8초까지 줄어든다
-const ROUND = 300; // 한 판 길이(초). 음식을 기다리는 동안 끝나게 5분
-const wall = () => 60 * Math.max(0, Math.min(1, (ROUND - S.time - 15) / 225)); // 양쪽 벽이 15초부터 조금씩 밀려와 4분이면 통 폭이 3분의 2가 된다
+const limit = () => 3.2 - 1.9 * Math.min(1, (ROUND - S.time) / 100); // 놓아야 하는 시간(초). 3.2초에서 1.3초까지 줄어든다
+const ROUND = 120, FEVER = 30; // 한 판 2분, 마지막 30초는 점수 2배
+const wall = () => 60 * Math.max(0, Math.min(1, (ROUND - S.time - 8) / 97)); // 양쪽 벽이 8초부터 밀려와 1분 45초면 통 폭이 3분의 2가 된다
 const PER_SHOP = 3; // 지점마다 받는 주문 수
 const GUESTS = ['점심시간 직장인', '골목 산책하던 손님', '막국수 3대 단골', '여행 온 가족', '퇴근길 친구들', '비 오는 날 손님', '첫 데이트 커플', '해장하러 온 손님'];
 const cv = $('cv'), g = cv.getContext('2d'), hero = new Image(); hero.src = 'banjuki.png';
 const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} } };
 const fmt = n => n.toLocaleString('ko-KR');
 
-let S, best = 0, muted = false, mode = 'title', scale = 1, dpr = 1, aim = W / 2, wait = 0, picking = false, left = 5, warned = 9, fx = [], jolt = 0, combo = 0, comboT = 0, seen = 0;
+let S, best = 0, muted = false, mode = 'title', scale = 1, dpr = 1, aim = W / 2, wait = 0, picking = false, left = 5, warned = 9, fx = [], jolt = 0, combo = 0, comboT = 0, seen = 0, beat = 0;
 
 // ---------- 상태 ----------
 // 지점이 늘수록 작은 재료가 줄고 큰 재료가 자주 나온다
@@ -63,7 +63,7 @@ let born = [];
 function merge(a, b) {
   a.dead = b.dead = true; const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2, t = a.t + 1, last = t === TIERS.length;
   combo = comboT > 0 ? combo + 1 : 1; comboT = .9;
-  const pts = last ? 3000 : t * (t + 1) * 5 * Math.min(combo, 5); S.score += pts;
+  const pts = last ? 3000 : t * (t + 1) * 5 * Math.min(combo, 5) * (S.time <= FEVER ? 2 : 1); S.score += pts;
   fx.push({ x, y, text: '+' + fmt(pts), t: 0 }); if (combo > 1) fx.push({ x, y: y - 26, text: combo + '연속!', t: 0, pop: 1 });
   for (let i = 0; i < 8 && !calm; i++) { const q = i * .785; fx.push({ x, y, vx: Math.cos(q) * (60 + a.r * 2), vy: Math.sin(q) * (60 + a.r * 2), t: 0, dot: 3 + a.r / 12 }); }
   tone(t, combo); if (navigator.vibrate) try { navigator.vibrate(12 + t * 3); } catch {}
@@ -101,18 +101,22 @@ function drop() {
   if (mode !== 'play') return;
   if (wait > 0) { queued = true; return; } queued = false; // 빠른 연타도 놓치지 않게 하나는 기억
   aim = clampAim(aim); const b = ball(S.cur, aim, 98); b.age = 1; b.vy = 120; S.balls.push(b);
-  combo = 0; S.cur = S.next; S.next = roll(S.level); wait = .5; left = limit(); warned = 9; beep(180, 0, .08, .12, 'sine'); hud(); save();
+  combo = 0; S.cur = S.next; S.next = roll(S.level); wait = .4; left = limit(); warned = 9; beep(180, 0, .08, .12, 'sine'); hud(); save();
 }
 const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 function roundClock(dt) { // 5분이 다 되면 끝. 1분, 10초 남았을 때 알려준다
   const a = Math.ceil(S.time), b = Math.ceil(S.time -= dt); if (a === b) return false;
-  $('time').textContent = mmss(S.time); $('clock').classList.toggle('hot', b <= 30);
-  if (b % 60 === 0 && b > 0) rush(b / 60); else if (b === 10) toast('10초 남았어요', '마지막 주문 서둘러요');
+  $('time').textContent = mmss(S.time); $('clock').classList.toggle('hot', b <= FEVER); document.body.classList.toggle('fever', b <= FEVER);
+  if (b === FEVER) { toast('막판 스퍼트!', '30초 동안 점수 2배'); jingle(); } else if (b % 30 === 0 && b > 0) rush(Math.min(4, 1 + (ROUND - b) / 30)); else if (b === 10) toast('10초 남았어요', '마지막 주문 서둘러요');
   if (b > 0 && b <= 10) beep(880, 0, .06, .1);
   if (b > 0) return false; finish(true); return true;
 }
-function rush(min) { // 1분마다 단체 손님이 와서 아무 재료나 우르르 떨어진다
-  const n = 6 - min; for (let i = 0; i < n; i++) { const t = 1 + Math.floor(Math.random() * 4), r = TIERS[t].r + wall(), b = ball(t, r + (W - 2 * r) * Math.random(), 60 - i * 70); b.age = .5; S.balls.push(b); }
+function tempo(dt) { // 시간이 갈수록 빨라지는 박자
+  beat -= dt; if (beat > 0) return; const p = 1 - S.time / ROUND; beat = .62 - .36 * p; S.beat = (S.beat || 0) + 1;
+  beep(S.beat % 2 ? 98 : 147, 0, .07, .07 + .05 * p); if (p > .4) beep(1400, beat / 2, .02, .02, 'square');
+}
+function rush(n) { // 30초마다 단체 손님이 와서 아무 재료나 우르르 떨어진다
+  for (let i = 0; i < n; i++) { const t = 1 + Math.floor(Math.random() * 4), r = TIERS[t].r + wall(), b = ball(t, r + (W - 2 * r) * Math.random(), 60 - i * 70); b.age = .5; S.balls.push(b); }
   toast('단체 손님!', `재료 ${n}개가 쏟아지고 통도 좁아져요`); beep(200, 0, .3, .2, 'square'); beep(260, .15, .3, .2, 'square');
 }
 function countdown(dt) { // 시간이 다 되면 아무 데나 떨어진다
@@ -157,7 +161,7 @@ const ICON = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 $('menu').innerHTML = ICON('<path d="M8 5v14M16 5v14"/>');
 function hud() {
   if (S.score > best) best = S.score;
-  $('score').textContent = fmt(S.score); $('time').textContent = mmss(S.time); $('clock').classList.toggle('hot', S.time <= 30); if (mode === 'play') window.pilot?.score(S.score);
+  $('score').textContent = fmt(S.score); $('time').textContent = mmss(S.time); $('clock').classList.toggle('hot', S.time <= FEVER); document.body.classList.toggle('fever', S.time <= FEVER && mode !== 'over'); if (mode === 'play') window.pilot?.score(S.score);
   $('mute').innerHTML = ICON('<path d="M4 9v6h4l5 4V5L8 9z"/>' + (muted ? '<path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M17 9q2 3 0 6M20 6q4 6 0 12"/>')); $('mute').ariaLabel = muted ? '소리 켜기' : '소리 끄기';
   $('shop').textContent = SHOPS[S.level]; $('dots').innerHTML = [0, 1, 2].map(i => `<i class="${i < S.done ? 'on' : ''}"></i>`).join('');
   $('who').textContent = S.order.who;
@@ -171,7 +175,7 @@ function chain() {
 let toastT; window.gameToast = (a, b) => toast(a, b);
 function toast(a, b) { const t = $('toast'), s = document.createElement('small'); s.textContent = b; t.replaceChildren(a, s); t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1300); }
 function sheet({ face, title, msg, res, go, alt }) {
-  $('face').src = face || 'banjuki.png'; $('ttl').textContent = title; $('msg').textContent = msg; $('res').hidden = !res;
+  $('face').src = face || 'banjuki.png'; $('face').classList.toggle('small', !!res); $('ttl').textContent = title; $('msg').textContent = msg; $('res').hidden = !res;
   if (res) $('res').replaceChildren(...res.map(([k, v]) => { const d = document.createElement('div'), t = document.createElement('dt'), w = document.createElement('dd'); t.textContent = k; w.textContent = v; d.append(t, w); return d; }));
   $('go').textContent = go[0]; $('go').onclick = () => { wake(); go[1](); }; $('alt').hidden = !alt; if (alt) { $('alt').textContent = alt[0]; $('alt').onclick = () => { wake(); alt[1](); }; }
   $('over').hidden = false; $('go').focus({ preventScroll: true });
@@ -180,10 +184,11 @@ function play() { mode = 'play'; $('over').hidden = true; down = queued = false;
 function start() { window.pilot?.start(); S = fresh(); left = limit(); warned = 9; fx = []; combo = 0; aim = W / 2; setPick(false); play(); save(); }
 function pause() { if (mode !== 'play') return; setPick(false); mode = 'pause'; save(); sheet({ title: '잠깐 쉬는 중', msg: '하던 판은 그대로 있어요.', go: ['이어하기', play], alt: ['처음부터 다시', start] }); }
 function finish(timeUp) {
-  mode = 'over'; window.pilot?.end(S.score); const record = S.score > 0 && S.score >= best; save(); [7, 5, 4, 2].forEach((n, i) => beep(note(n), i * .14, .3));
+  mode = 'over'; document.body.classList.remove('fever'); window.pilot?.end(S.score); const record = S.score > 0 && S.score >= best; save(); [7, 5, 4, 2].forEach((n, i) => beep(note(n), i * .14, .3));
   const text = `잘빠진 합치기 ${fmt(S.score)}점!\n${SHOPS[S.level]}까지 열고 ${TIERS[S.top].name}까지 만들었어요.`;
-  sheet({ face: 'cloud.png', title: record ? '최고 기록!' : timeUp ? '5분 영업 끝' : '통이 넘쳤어요', msg: `${SHOPS[S.level]}까지 열었어요. 내 최고 점수는 ${fmt(best)}점!`, res: [['점수', fmt(S.score)], ['받은 주문', S.served + '건'], ['최고 메뉴', TIERS[S.top].name]], go: ['한 판 더', start],
-    alt: ['점수 자랑 글 복사', async () => { const url = /claude/.test(location.hostname) ? '' : '\n' + location.origin + (window.pilot ? '/' : location.pathname); try { await navigator.clipboard.writeText(text + url); $('alt').textContent = '복사했어요'; } catch { $('alt').textContent = text; } }] });
+  sheet({ face: 'cloud.png', title: record ? '최고 기록!' : timeUp ? '2분 영업 끝' : '통이 넘쳤어요', msg: `${SHOPS[S.level]}까지 열었어요. 내 최고 점수는 ${fmt(best)}점!`, res: [['점수', fmt(S.score)], ['받은 주문', S.served + '건'], ['최고 메뉴', TIERS[S.top].name]], go: ['한 판 더', start],
+    alt: ['점수 자랑하기', async () => { const more = window.pilot?.brag?.() || '', url = /claude/.test(location.hostname) ? '' : '\n' + location.origin + (window.pilot ? '/' : location.pathname); if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ text: text + more + url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+      try { await navigator.clipboard.writeText(text + more + url); $('alt').textContent = '복사했어요'; } catch { $('alt').textContent = text; } }] });
 }
 function resize() {
   const r = $('stage').getBoundingClientRect(), k = Math.min(r.width / W, r.height / H); dpr = Math.min(devicePixelRatio || 1, 3);
@@ -222,7 +227,7 @@ function render(now) {
   g.globalAlpha = 1;
 }
 function tick(dt) {
-  wait -= dt; if (queued && wait <= 0) drop(); if (wait <= 0 && !picking) countdown(dt); if (roundClock(dt)) return; comboT -= dt; jolt -= dt; if (keys.ArrowLeft) aim = clampAim(aim - 260 * dt); if (keys.ArrowRight) aim = clampAim(aim + 260 * dt);
+  wait -= dt; if (queued && wait <= 0) drop(); if (wait <= 0 && !picking) countdown(dt); if (roundClock(dt)) return; tempo(dt); comboT -= dt; jolt -= dt; if (keys.ArrowLeft) aim = clampAim(aim - 260 * dt); if (keys.ArrowRight) aim = clampAim(aim + 260 * dt);
   physics(dt); for (const f of fx) f.t += dt; fx = fx.filter(f => f.t < .8);
   for (const b of S.balls) { b.over = b.age > 1 && b.y - b.r < TOP ? b.over + dt : 0; if (b.over > 2) { finish(); return; } }
 }

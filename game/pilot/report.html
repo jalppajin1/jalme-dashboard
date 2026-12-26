@@ -3,7 +3,7 @@
 <div id="body" hidden>
 <section><h2>계속 갈지 정하는 숫자</h2><div id="kpis"></div></section>
 <section><h2>날짜별 게임한 사람</h2><div id="days"></div></section>
-<section><h2>설정</h2><form id="f"><label for="teams">기간 중 받은 총 팀 수<input id="teams" type="number" min="0" inputmode="numeric"></label><label for="menu">쿠폰 메뉴<input id="menu" maxlength="30"></label><label for="goal">쿠폰 받는 점수<input id="goal" type="number" min="100" inputmode="numeric"></label><label for="cap">쿠폰 최대 장수<input id="cap" type="number" min="0" inputmode="numeric"></label><button class="no">저장</button></form></section>
+<section><h2>설정</h2><form id="f"><label for="teams">기간 중 받은 총 팀 수<input id="teams" type="number" min="0" inputmode="numeric"></label><label for="menu">쿠폰 메뉴<input id="menu" maxlength="30"></label><label for="goal">쿠폰 받는 점수<input id="goal" type="number" min="100" inputmode="numeric"></label><label for="cap">쿠폰 최대 장수<input id="cap" type="number" min="0" inputmode="numeric"></label><label for="prize">최고 기록 선물 (비우면 안 줌)<input id="prize" maxlength="30"></label><label for="base">선물 최소 점수<input id="base" type="number" min="100" inputmode="numeric"></label><button class="no">저장</button></form><p id="prizes" style="margin:12px 0 0"></p></section>
 <button id="act" class="wide"></button></div>
 </main><script>
 {
@@ -18,9 +18,9 @@ async function load(){try{D=await call('report')}catch(e){$('note').textContent=
  $('note').textContent=d.stage==='trial'?'지금 숫자는 연습 기록이에요. 시작을 누르면 0부터 다시 셉니다.':`${date(d.start)}부터 ${date(d.end)}까지`;
  $('kpis').replaceChildren(kpi('받은 팀 중 게임한 팀',d.sittings,d.teams,10,d.teams?`${n(d.teams)}팀 중 ${n(d.sittings)}팀 (테이블·2시간 기준 추정)`:'아래에 총 팀 수를 넣으면 계산돼요'),kpi('한 판 더 한 사람',d.twice,d.players,50,`${n(d.players)}명 중 ${n(d.twice)}명, 모두 ${n(d.plays)}판`),kpi('다른 날 또 한 사람',d.again,d.eligible,15,`처음 한 날이 지난 ${n(d.eligible)}명 중 ${n(d.again)}명`),kpi('쿠폰 들고 다시 온 손님',d.used,0,30,`${n(d.issued)}장 나감, 최대 ${n(d.cap)}장`,true));
  const top=Math.max(1,...d.days.map(x=>x.players));$('days').replaceChildren(...(d.days.length?d.days.map(x=>{const r=el('div',null,'day'),b=el('div',null,'bar'),f=el('i');f.style.width=x.players/top*100+'%';b.append(f);r.append(el('span',x.day.slice(5).replace('-','.')),b,el('span',`${n(x.players)}명 ${n(x.plays)}판`));return r}):['아직 기록이 없어요.']));
- for(const k of['teams','menu','goal','cap'])if(document.activeElement!==$(k))$(k).value=d[k];
+ $('prizes').textContent=`현재 최고 기록 ${n(d.record)}점 · 선물 ${n(d.prizes)}개 나감, ${n(d.prizesUsed)}개 사용`;for(const k of['teams','menu','goal','cap','prize','base'])if(document.activeElement!==$(k))$(k).value=d[k];
  $('act').hidden=d.stage==='done';$('act').textContent=d.stage==='trial'?'오늘부터 2주 테스트 시작':'테스트 일찍 끝내기';$('act').className='wide'+(d.stage==='live'?' no':'');arm=0}
-$('f').onsubmit=async e=>{e.preventDefault();const b=e.submitter;try{await call('settings',{teams:+$('teams').value,menu:$('menu').value,goal:+$('goal').value,cap:+$('cap').value});b.textContent='저장했어요'}catch(x){b.textContent=x.message}setTimeout(()=>b.textContent='저장',1500);load()};
+$('f').onsubmit=async e=>{e.preventDefault();const b=e.submitter;try{await call('settings',{teams:+$('teams').value,menu:$('menu').value,goal:+$('goal').value,cap:+$('cap').value,prize:$('prize').value,base:+$('base').value});b.textContent='저장했어요'}catch(x){b.textContent=x.message}setTimeout(()=>b.textContent='저장',1500);load()};
 $('act').onclick=async()=>{if(!arm){arm=1;$('act').textContent='정말요? 한 번 더 누르면 바로 적용돼요';setTimeout(()=>{if(arm)load()},4000);return}arm=0;try{await call('settings',{action:D.stage==='trial'?'start':'stop'})}catch(e){$('note').textContent=e.message}load()};
 load();setInterval(()=>{if(!document.hidden&&!arm)load()},60000);
 }
