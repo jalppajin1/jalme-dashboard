@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>쿠폰 확인</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><link rel="icon" href="/g/icon.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap"><link rel="stylesheet" href="/g/admin.css"></head><body><main>
+<img src="/g/logo.png" alt="잘빠진메밀"><h1>쿠폰 확인</h1>
+<section><form id="f" style="display:block"><label for="code">손님 화면의 번호 6자리</label><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="wide">확인하기</button></form></section>
+<section id="out" role="status" hidden></section>
+<button id="use" class="wide" hidden>음식 드렸어요, 사용 처리</button>
+<section>식사를 주문한 테이블에 1장만 받아주세요. 사용 처리하면 되돌릴 수 없어요.</section>
+</main><script>
+{
+const $=i=>document.getElementById(i);let key='';try{key=localStorage.getItem('staff-key')||''}catch{}
+if(location.hash.length>10){key=location.hash.slice(1);try{localStorage.setItem('staff-key',key)}catch{}history.replaceState(null,'',location.pathname)}
+async function ask(use){$('use').hidden=true;const o=$('out');o.hidden=false;o.className='';o.textContent='확인 중';
+ try{const r=await fetch('/api/redeem',{method:'POST',headers:{'content-type':'application/json','x-key':key},body:JSON.stringify({code:$('code').value,use})}),v=await r.json();
+ o.replaceChildren();if(v.menu){const b=document.createElement('b');b.textContent=v.menu+(v.trial?' (연습용)':'');o.append(b)}o.append(v.text||v.error);o.className=v.state==='ok'||v.state==='done'?'good':'bad';$('use').hidden=v.state!=='ok';if(v.state==='done')$('code').value=''}
+ catch{o.className='bad';o.textContent='인터넷 연결을 확인하고 다시 눌러주세요.'}}
+$('f').onsubmit=e=>{e.preventDefault();$('code').blur();ask(false)};$('use').onclick=()=>ask(true);$('code').oninput=()=>{$('use').hidden=true;$('out').hidden=true};
+}
+</script></body></html>

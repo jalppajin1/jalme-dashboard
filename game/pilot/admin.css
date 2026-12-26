@@ -1,0 +1,20 @@
+:root{--ink:#1b1b1b;--hat:#ffd650;--cream:#fffcf5;--pop:#e05c14;color-scheme:light}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--hat);color:var(--ink);font:17px/1.5 Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+main{max-width:720px;margin:auto;padding:24px 16px 48px}
+h1{font-weight:400;font-size:36px;line-height:1.1;margin:6px 0 14px}h2{font-weight:400;font-size:23px;margin:0 0 10px}
+img{height:40px;max-width:100%}
+section{background:var(--cream);border:4px solid var(--ink);border-radius:24px;padding:18px 20px;margin-top:16px}
+input,button{font:inherit;font-size:18px;min-height:50px;border:3px solid var(--ink);border-radius:14px;padding:6px 14px;color:inherit;background:#fff}
+button{cursor:pointer;background:var(--pop);color:#fff}button.no{background:var(--cream);color:var(--ink)}button:disabled{opacity:.4}
+:focus-visible{outline:3px solid #0a5cff;outline-offset:2px}
+label{display:grid;gap:4px;font-size:16px}
+#code{width:100%;font-size:38px;text-align:center;letter-spacing:.2em;text-transform:uppercase}
+.wide{width:100%;margin-top:12px}
+#out{font-size:22px;line-height:1.35}#out b{font-weight:400;font-size:30px;display:block}
+.good{background:#1b1b1b;color:#fffcf5}.bad{background:#ffe1d1}
+.kpi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-top:2px solid #e8dcc0}.kpi:first-of-type{border:0}
+.kpi b{font-weight:400;font-size:30px;line-height:1}.kpi small{font-size:14px;color:#5c5040}.kpi i{font-style:normal;font-size:15px;text-align:right}
+.bar{grid-column:1/3;height:14px;border:2.5px solid var(--ink);border-radius:9px;overflow:hidden;background:#fff;margin:4px 0}.bar i{display:block;height:100%;background:var(--pop)}
+.day{display:grid;grid-template-columns:52px 1fr 86px;gap:10px;align-items:center;font-size:15px}.day .bar{grid-column:auto}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;align-items:end}form input{width:100%}
